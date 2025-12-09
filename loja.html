@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    
+    <!-- 1. TÍTULO AGRESSIVO ATUALIZADO: Máxima saturação de palavras-chave + Nova Marca -->
+    <title>Compre Roupas Tie-Dye | T-Shirts, Hoodies e Moletom Viral | Nego de Ouro OFICIAL</title>
+    
+    <!-- 2. META DESCRIÇÃO AGRESSIVA ATUALIZADA: Slogan, Chamada para Ação e lista de palavras-chave -->
+    <meta name="description" content="A Loja N°1 de Moda Tie-Dye, completando você. Compre T-Shirts, Moletom, Hoodies e Acessórios Virais com o melhor preço e qualidade. Nego de Ouro: completando você.">
+    <meta name="keywords" content="roupas tie-dye, t-shirt tie-dye, moletom tie-dye, hoodie tie-dye, nego de ouro, comprar tie-dye, moda viral, completando você">
+    <link rel="canonical" href="https://www.negodeouro.com.br/">
+
+    <!-- 3. SCHEMA MARKUP (JSON-LD) ATUALIZADO: Nome da Organização Mudado -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "Organization",
+      "name": "Nego de Ouro",
+      "url": "https://www.negodeouro.com.br/",
+      "logo": "https://placehold.co/120x120/FFDD00/000000?text=NDO",
+      "sameAs": [
+        "https://www.instagram.com/negodeouro",
+        "https://www.tiktok.com/@negodeouro"
+      ],
+      "potentialAction": {
+        "@type": "SearchAction",
+        "target": "https://www.negodeouro.com.br/busca?q={search_term_string}",
+        "query-input": "required name=search_term_string"
+      }
+    }
+    </script>
+    
+    <!-- Carregamento do Tailwind CSS para um design moderno e responsivo -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Importações do Firebase para autenticação e banco de dados em tempo real -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, getDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { setLogLevel } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Configurações e Variáveis Globais (MANDATÓRIAS)
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        const firebaseConfig = JSON.parse(typeof __firebase_config !== 'undefined' ? __firebase_config : '{}');
+        const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+
+        let db;
+        let auth;
+        let userId = 'loading';
+
+        // Constante para o caminho público do Firestore
+        const PUBLIC_VIBES_PATH = `/artifacts/${appId}/public/data/product_vibes`;
+
+        // Mock de Produtos com IDs e CORES ATUALIZADAS
+        const products = [
+            // Cores do tie-dye espiral (Rainbow)
+            { id: 'rainbow_shirt', name: 'T-Shirt Tie-Dye Espiral Clássica', price: 'R$ 129,90', img: 'https://placehold.co/400x400/FF0077/00FF99?text=T-SHIRT+SPIRAL', alt: 'T-Shirt Tie-Dye com padrão Espiral Arco-Íris' }, 
+            // Cores mais escuras (Crumple/Navy)
+            { id: 'crumple_shirt', name: 'T-Shirt Tie-Dye Crumple Dye', price: 'R$ 119,90', img: 'https://placehold.co/400x400/003C58/00BFFF?text=CAMISA+CRUMPLE', alt: 'T-Shirt Tie-Dye Azul Marinho Crumple' }, 
+            // Cores Neon (Spider)
+            { id: 'spider_hoodie', name: 'Moletom Tie-Dye Neon Spider', price: 'R$ 249,90', img: 'https://placehold.co/400x400/FFDD00/B400FF?text=MOLETOM+NEON', alt: 'Moletom Hoodie Tie-Dye Padrão Spider Neon' }, 
+            // Cores Pasteis (Shibori)
+            { id: 'shibori_tank', name: 'Regata Tie-Dye Shibori Pastel', price: 'R$ 99,90', img: 'https://placehold.co/400x400/B0E0E6/FFC0CB?text=REGATA+SHIBORI', alt: 'Regata Tie-Dye com técnica Shibori e cores Pastel' }, 
+        ];
+
+        // --- LÓGICA DO CARROSSEL ---
+        let currentSlide = 0;
+        const slides = [
+            { title: 'Expresse Suas Cores!', subtitle: 'A nova coleção de T-Shirts já está viralizando. Compre as novidades.', buttonText: 'Compre Agora', buttonAction: "showToast('Abrindo a página de coleção...', 'bg-indigo-500')", img: 'https://placehold.co/1200x400/FF0077/00FF99?text=NOVA+COLE%C3%87%C3%83O+VIRAL', alt: 'Destaque da Nova Coleção Viral Tie-Dye' },
+            { title: 'O Vibe do Inverno Chegou', subtitle: 'Moletom Tie-Dye mais procurado nas redes sociais. Encontre seu Hoodie!', buttonText: 'Veja os Hoodies', buttonAction: "showToast('Abrindo a página de hoodies...', 'bg-indigo-500')", img: 'https://placehold.co/1200x400/FFDD00/B400FF?text=MOLETOM+MAIS+VIRAL', alt: 'Moletom Hoodie Tie-Dye em destaque' },
+            { title: 'Tendência Galaxy', subtitle: 'Padrões de azul profundo e estrelas virais.', buttonText: 'Explore o Galaxy', buttonAction: "showToast('Abrindo a coleção Galaxy...', 'bg-indigo-500')", img: 'https://placehold.co/1200x400/003C58/00BFFF?text=TEND%C3%8ANCIA+GALAXY', alt: 'Coleção Tie-Dye Padrão Galaxy' },
+        ];
+
+        function nextSlide() {
+            currentSlide = (currentSlide + 1) % slides.length;
+            updateCarousel();
+        }
+
+        function prevSlide() {
+            currentSlide = (currentSlide - 1 + slides.length) % slides.length;
+            updateCarousel();
+        }
+
+        function goToSlide(n) {
+            currentSlide = n;
+            updateCarousel();
+        }
+
+        function updateCarousel() {
+            const carouselInner = document.getElementById('carousel-inner');
+            const dotsContainer = document.getElementById('carousel-dots');
+            if (carouselInner) {
+                const offset = -currentSlide * 100;
+                carouselInner.style.transform = `translateX(${offset}%)`;
+            }
+
+            // Update dots
+            if (dotsContainer) {
+                dotsContainer.innerHTML = '';
+                slides.forEach((_, index) => {
+                    const dot = document.createElement('button');
+                    dot.className = `w-3 h-3 rounded-full mx-1 transition duration-300 ${index === currentSlide ? 'bg-white' : 'bg-gray-400 hover:bg-white'}`;
+                    dot.onclick = () => goToSlide(index);
+                    dotsContainer.appendChild(dot);
+                });
+            }
+        }
+        
+        window.nextSlide = nextSlide;
+        window.prevSlide = prevSlide;
+        window.goToSlide = goToSlide;
+
+        // --- FIM LÓGICA DO CARROSSEL ---
+
+        // Função para simular o "Vibe Meter" (Curtidas/Views)
+        async function giveVibe(productId) {
+            if (userId === 'loading' || !db) {
+                console.warn('Aguardando inicialização da autenticação e do banco de dados...');
+                showToast('Aguarde um momento, o sistema está carregando...', 'bg-yellow-500');
+                return;
+            }
+
+            try {
+                const productDocRef = doc(db, PUBLIC_VIBES_PATH, productId);
+                const vibeRef = doc(db, PUBLIC_VIBES_PATH, productId, 'users', userId);
+
+                // 1. Marcar a vibe do usuário (para evitar múltiplas vibes)
+                const docSnapshot = await getDoc(vibeRef);
+                if (docSnapshot.exists()) {
+                     showToast('Você já deu seu Vibe neste produto!', 'bg-blue-500');
+                     return;
+                }
+
+                // 2. Registra o ID do usuário para este produto
+                await setDoc(vibeRef, { timestamp: Date.now() });
+
+                // 3. Atualizar o contador de "Total Vibes" (simulado para fins de exemplo)
+                showToast('VIBE registrado! Obrigado por impulsionar este produto!', 'bg-purple-600');
+            } catch (error) {
+                console.error("Erro ao registrar Vibe:", error);
+                showToast('Erro ao registrar Vibe. Tente novamente.', 'bg-red-500');
+            }
+        }
+
+        // Função para carregar os contadores de "Vibes" em tempo real
+        function loadRealtimeVibes() {
+            if (!db || userId === 'loading') return;
+
+            products.forEach(product => {
+                const productDocRef = doc(db, PUBLIC_VIBES_PATH, product.id);
+                
+                onSnapshot(productDocRef, async (docSnap) => {
+                    const vibeElement = document.getElementById(`vibe-count-${product.id}`);
+                    if (!vibeElement) return;
+
+                    let totalVibes = 0;
+                    if (docSnap.exists() && docSnap.data().totalVibes !== undefined) {
+                        totalVibes = docSnap.data().totalVibes;
+                    } else {
+                        const storedVibes = parseInt(localStorage.getItem(`vibes_${product.id}`)) || Math.floor(Math.random() * 500) + 100;
+                        totalVibes = storedVibes + (await getDoc(doc(db, PUBLIC_VIBES_PATH, product.id, 'users', 'mock'))).exists() ? 1 : 0; // Simulação
+                    }
+                    
+                    vibeElement.textContent = `${totalVibes.toLocaleString('pt-BR')} Vibes`;
+                }, (error) => {
+                    console.error("Erro no listener do Firestore:", error);
+                    vibeElement.textContent = 'Erro de conexão';
+                });
+            });
+        }
+
+        // Função de autenticação e inicialização do Firebase
+        async function initFirebase() {
+            try {
+                setLogLevel('error'); // Reduzir logs de debug do Firestore
+
+                const app = initializeApp(firebaseConfig);
+                db = getFirestore(app);
+                auth = getAuth(app);
+                
+                // Definir persistência para manter o login anônimo
+                await setPersistence(auth, browserLocalPersistence);
+
+                // Autenticar: usar token customizado se disponível, senão anonimamente
+                if (initialAuthToken) {
+                    await signInWithCustomToken(auth, initialAuthToken);
+                } else {
+                    await signInAnonymously(auth);
+                }
+
+                // O listener onAuthStateChanged garante que o código só execute após a autenticação
+                onAuthStateChanged(auth, (user) => {
+                    if (user) {
+                        userId = user.uid;
+                        document.getElementById('user-id-display').textContent = `ID de Usuário (Viral): ${userId.substring(0, 8)}...`;
+                        loadRealtimeVibes(); // Carrega os contadores após o login
+                    } else {
+                        // Caso o login anônimo falhe, ainda podemos usar um ID temporário
+                        userId = crypto.randomUUID();
+                        document.getElementById('user-id-display').textContent = 'ID Temporário (Não Autenticado)';
+                    }
+                });
+
+            } catch (error) {
+                console.error("Erro na inicialização do Firebase:", error);
+                document.getElementById('app-status').textContent = 'Erro ao conectar (Verifique o console)';
+            }
+        }
+
+        // Função para copiar o link (simulação viral)
+        function quickShare(productName) {
+            const mockUrl = `https://negodeouro.com.br/produto/${productName.replace(/\s+/g, '-').toLowerCase()}?ref=${userId.substring(0, 6)}`;
+             if (navigator.clipboard) {
+                navigator.clipboard.writeText(mockUrl).then(() => {
+                    showToast(`Link viral copiado! Compartilhe o Vibe de ${productName}.`, 'bg-green-600');
+                }).catch(() => {
+                    // Fallback para ambientes sem permissão de clipboard
+                    const tempInput = document.createElement('textarea');
+                    tempInput.value = mockUrl;
+                    document.body.appendChild(tempInput);
+                    tempInput.select();
+                    document.execCommand('copy');
+                    document.body.removeChild(tempInput);
+                    showToast(`Link viral copiado! Compartilhe o Vibe de ${productName}.`, 'bg-green-600');
+                });
+            } else {
+                 showToast('URL: ' + mockUrl, 'bg-green-600');
+            }
+        }
+
+        // Função de Notificação (Toast)
+        function showToast(message, bgColor) {
+            const toast = document.getElementById('toast-notification');
+            const toastMessage = document.getElementById('toast-message');
+            
+            toast.className = `fixed bottom-5 right-5 p-4 rounded-lg shadow-xl text-white transition-opacity duration-300 ${bgColor}`;
+            toastMessage.textContent = message;
+            toast.classList.remove('opacity-0', 'pointer-events-none');
+            toast.classList.add('opacity-100');
+
+            setTimeout(() => {
+                toast.classList.remove('opacity-100');
+                toast.classList.add('opacity-0', 'pointer-events-none');
+            }, 3500);
+        }
+
+        // Adicionar as funções ao escopo global para uso no HTML
+        window.initFirebase = initFirebase;
+        window.giveVibe = giveVibe;
+        window.quickShare = quickShare;
+        window.products = products;
+        // CORREÇÃO: Adicionando showToast ao escopo global para ser acessível pelos eventos onclick
+        window.showToast = showToast; 
+        
+        // Função de inicialização após o DOM carregar
+        document.addEventListener('DOMContentLoaded', () => {
+             // 1. Renderiza os cards de produto (lógica existente)
+             const container = document.getElementById('product-list');
+             window.products.forEach(product => {
+                 const card = `
+                     <div class="bg-white rounded-xl overflow-hidden shadow-lg product-card-shadow flex flex-col">
+                         <div class="h-48 md:h-64 overflow-hidden relative">
+                             <!-- ALT TAG OTIMIZADA PARA SEO -->
+                             <img src="${product.img}" alt="${product.alt || product.name}" class="w-full h-full object-cover">
+                             <span class="absolute top-2 left-2 bg-pink-500 text-white text-xs font-bold px-2 py-1 rounded-full shadow-md">
+                                 #TRENDING
+                             </span>
+                         </div>
+                         <div class="p-4 flex flex-col justify-between flex-grow">
+                             <div>
+                                 <!-- H4: Palavra-chave no nome do produto -->
+                                 <h4 class="text-base font-semibold text-gray-800 line-clamp-2">${product.name}</h4>
+                                 <p class="text-2xl font-extrabold text-indigo-600 mt-1">${product.price}</p>
+                             </div>
+                             
+                             <!-- VIBE METER - O Coração da Viralização -->
+                             <div class="mt-3 flex items-center justify-between space-x-2">
+                                 <span id="vibe-count-${product.id}" class="text-sm font-bold text-pink-500 flex items-center">
+                                     <svg class="w-4 h-4 mr-1 fill-current" viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+                                     -- Vibes
+                                 </span>
+                                 
+                                 <button onclick="giveVibe('${product.id}')" class="vibe-button flex items-center justify-center p-2 bg-pink-100 rounded-full text-pink-500 hover:bg-pink-500 hover:text-white transition duration-200" title="Dê um VIBE e ajude a viralizar!">
+                                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                                 </button>
+                             </div>
+
+                             <div class="mt-4 flex space-x-2">
+                                 <button class="flex-1 px-3 py-2 text-white bg-indigo-500 rounded-lg hover:bg-indigo-600 font-bold transition duration-150" onclick="showToast('Adicionado ao carrinho!', 'bg-indigo-500')">
+                                     Adicionar ao Carrinho
+                                 </button>
+                                 <button class="px-3 py-2 text-indigo-500 bg-indigo-50 rounded-lg hover:bg-indigo-200 transition duration-150" onclick="quickShare('${product.name}')" title="Compartilhar Rápido (Viral)">
+                                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.684 13.342C8.882 13.084 9 12.75 9 12.5a.5.5 0 00-1 0c0 .25.118.416.316.658L10 16m-4-2c0-.5-.32-1.28-.75-1.5L4 12v-1c0-.28.22-.5.5-.5H5a.5.5 0 00.5-.5V9c0-.28-.22-.5-.5-.5H4a.5.5 0 00-.5.5v1c0 .22-.18.4-.4.4z"></path></svg>
+                                 </button>
+                             </div>
+                         </div>
+                     </div>
+                 `;
+                 container.innerHTML += card;
+             });
+
+            // 2. Renderiza o carrossel
+            const carouselContainer = document.getElementById('carousel-container');
+            if (carouselContainer) {
+                let innerHTML = `<div id="carousel-inner" class="flex transition-transform duration-700 ease-in-out">`;
+                
+                slides.forEach(slide => {
+                    innerHTML += `
+                        <div class="h-64 md:h-96 w-full flex-shrink-0 bg-cover bg-center" style="background-image: url('${slide.img}')">
+                            <div class="absolute inset-0 bg-black bg-opacity-40 flex items-center p-6 md:p-12">
+                                <div class="max-w-xl text-white">
+                                    <!-- H1 do slide otimizado, mantendo a relevância -->
+                                    <h1 class="text-3xl md:text-5xl font-extrabold leading-tight shadow-text">
+                                        ${slide.title}
+                                    </h1>
+                                    <p class="mt-2 md:mt-4 text-lg md:text-xl font-medium shadow-text">
+                                        ${slide.subtitle}
+                                    </p>
+                                    <button class="mt-6 px-6 py-3 bg-pink-500 text-white font-bold rounded-full shadow-lg hover:bg-pink-600 transition duration-150 transform hover:scale-105" onclick="${slide.buttonAction}">
+                                        ${slide.buttonText}
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                });
+                innerHTML += `</div>`; // Fim carousel-inner
+
+                // Botões de navegação
+                innerHTML += `
+                    <!-- Botão Anterior -->
+                    <button onclick="prevSlide()" class="absolute top-1/2 left-4 transform -translate-y-1/2 bg-black bg-opacity-50 p-3 rounded-full text-white hover:bg-opacity-80 transition hidden md:block">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path></svg>
+                    </button>
+                    <!-- Botão Próximo -->
+                    <button onclick="nextSlide()" class="absolute top-1/2 right-4 transform -translate-y-1/2 bg-black bg-opacity-50 p-3 rounded-full text-white hover:bg-opacity-80 transition hidden md:block">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg>
+                    </button>
+                    <!-- Paginação (Dots) -->
+                    <div id="carousel-dots" class="absolute bottom-4 left-1/2 transform -translate-x-1/2 flex">
+                        <!-- Dots serão injetados pelo updateCarousel -->
+                    </div>
+                `;
+
+                carouselContainer.innerHTML = innerHTML;
+                updateCarousel(); // Configuração inicial dos dots e da posição
+                setInterval(nextSlide, 5000); // Inicia o auto-play
+            }
+        });
+        
+        // Inicializar a aplicação (Firebase)
+        window.onload = initFirebase;
+    </script>
+
+    <style>
+        /* Estilo para o fundo de Tie-Dye na borda - CORES MAIS VIBRANTES */
+        .tie-dye-bg-border {
+            background: linear-gradient(135deg, #FFDD00, #FF0077, #00FF99, #00BFFF, #B400FF); /* Amarelo (Ouro), Fúcsia, Verde Limão, Azul Céu, Violeta */
+            padding: 1rem;
+        }
+        /* Estilo para a fonte principal */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f7f7f7;
+        }
+        /* Estilo para as sombras flutuantes dos cards */
+        .product-card-shadow {
+            transition: all 0.3s ease-in-out;
+        }
+        .product-card-shadow:hover {
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05), 0 0 0 5px rgba(255, 221, 0, 0.5); /* Sombra e Borda Amarelo Ouro Neon */
+            transform: translateY(-5px);
+        }
+        /* Estilo para o VIBE BUTTON - Chamativo e "clicável" */
+        .vibe-button {
+            transition: all 0.1s ease-in-out;
+        }
+        .vibe-button:active {
+            transform: scale(0.95);
+        }
+        /* Garante que o texto do carrossel fique em cima de qualquer imagem */
+        .shadow-text {
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.7);
+        }
+    </style>
+</head>
+<body class="tie-dye-bg-border min-h-screen">
+
+    <!-- Container Principal do Site -->
+    <div class="bg-white rounded-xl shadow-2xl overflow-hidden max-w-7xl mx-auto">
+
+        <!-- Header e Navegação -->
+        <header class="p-4 md:p-6 flex items-center justify-between shadow-md sticky top-0 z-10 bg-white">
+            <!-- Logo Viral - Nego de Ouro -->
+            <div class="flex flex-col items-start">
+                <div class="flex items-center space-x-2">
+                    <svg class="w-8 h-8 md:w-10 md:h-10 text-yellow-500" fill="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21.02L12 17.77L5.82 21.02L7 14.14L2 9.27L8.91 8.26L12 2Z"/>
+                    </svg>
+                    <h1 class="text-3xl md:text-4xl font-extrabold text-gray-900 bg-clip-text text-transparent bg-gradient-to-r from-yellow-500 to-red-600">
+                        Nego de Ouro
+                    </h1>
+                </div>
+                <!-- SLOGAN -->
+                <p class="text-sm font-medium text-gray-500 mt-[-5px]">completando você</p>
+            </div>
+            <!-- Barra de Pesquisa otimizada (Action no Schema) -->
+            <div class="hidden md:block w-full max-w-lg mx-8">
+                <input type="text" placeholder="Busque T-Shirts, Moletom, Galaxy ou Neon" class="w-full p-3 border-2 border-yellow-300 rounded-full focus:ring-4 focus:ring-yellow-200 transition duration-150">
+            </div>
+            <!-- Ícones de Ação -->
+            <div class="flex items-center space-x-4">
+                <button class="text-gray-600 hover:text-yellow-500 transition duration-150 p-2 rounded-full hover:bg-yellow-50">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"></path></svg>
+                </button>
+            </div>
+        </header>
+
+        <!-- CARROSSEL DE IMAGENS (Hero Section) -->
+        <section id="carousel-section" class="relative h-64 md:h-96 overflow-hidden">
+             <!-- O conteúdo dinâmico (carousel-inner, botões e dots) será injetado aqui pelo JavaScript -->
+            <div id="carousel-container" class="relative w-full h-full">
+                <!-- Conteúdo do carrossel (slides) será injetado aqui -->
+            </div>
+        </section>
+
+        <!-- Seção: Os Mais Virais (Bestsellers com Vibe Meter) -->
+        <section class="p-6 md:p-10">
+            <!-- H2 OTIMIZADO -->
+            <h2 class="text-3xl font-bold text-gray-800 mb-6 border-b-4 border-yellow-500 inline-block pb-1">🔥 Top T-Shirts e Moletom Tie-Dye Virais da Semana</h2>
+            
+            <p id="user-id-display" class="text-sm text-gray-500 mb-4"></p>
+            
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-6" id="product-list">
+                <!-- Cards de Produtos (Gerados via JS, com ALT tags otimizadas) -->
+            </div>
+        </section>
+
+        <!-- Seção: Coleções (Foco Visual) -->
+        <section class="p-6 md:p-10 bg-indigo-50 rounded-b-xl">
+            <!-- H2 OTIMIZADO -->
+            <h2 class="text-3xl font-bold text-gray-800 mb-6 border-b-4 border-pink-400 inline-block pb-1">🌈 Coleções de Roupas Tie-Dye: Nego de Ouro, completando você</h2>
+            
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6">
+                <!-- Card 1: Spiral & Swirl - CORES AJUSTADAS -->
+                <a href="#" class="group relative block rounded-xl overflow-hidden shadow-lg transform hover:scale-[1.02] transition duration-300" onclick="showToast('Coleção: Spiral & Swirl', 'bg-red-500')">
+                    <img src="https://placehold.co/600x400/FF0077/FFFFFF?text=SPIRAL+%26+SWIRL" alt="Roupas Tie-Dye Espiral e Swirl" class="w-full h-full object-cover group-hover:opacity-80 transition duration-300">
+                    <div class="absolute inset-0 bg-black bg-opacity-30 flex items-center justify-center">
+                        <span class="text-2xl md:text-3xl font-extrabold text-white tracking-wider border-b-4 border-white pb-1">SPIRAL & SWIRL</span>
+                    </div>
+                </a>
+
+                <!-- Card 2: Crumple & Crush - CORES AJUSTADAS -->
+                <a href="#" class="group relative block rounded-xl overflow-hidden shadow-lg transform hover:scale-[1.02] transition duration-300" onclick="showToast('Coleção: Crumple & Crush', 'bg-blue-500')">
+                    <img src="https://placehold.co/600x400/00BFFF/FFFFFF?text=CRUMPLE+%26+CRUSH" alt="Técnica de Tie-Dye Crumple e Crush" class="w-full h-full object-cover group-hover:opacity-80 transition duration-300">
+                    <div class="absolute inset-0 bg-black bg-opacity-30 flex items-center justify-center">
+                        <span class="text-2xl md:text-3xl font-extrabold text-white tracking-wider border-b-4 border-white pb-1">CRUMPLE & CRUSH</span>
+                    </div>
+                </a>
+                
+                <!-- Card 3: Shibori & Resist - CORES AJUSTADAS -->
+                <a href="#" class="group relative block rounded-xl overflow-hidden shadow-lg transform hover:scale-[1.02] transition duration-300" onclick="showToast('Coleção: Shibori & Resist', 'bg-green-500')">
+                    <img src="https://placehold.co/600x400/00FF99/FFFFFF?text=SHIBORI+%26+RESIST" alt="Moda Tie-Dye Shibori e Resist" class="w-full h-full object-cover group-hover:opacity-80 transition duration-300">
+                    <div class="absolute inset-0 bg-black bg-opacity-30 flex items-center justify-center">
+                        <span class="text-2xl md:text-3xl font-extrabold text-white tracking-wider border-b-4 border-white pb-1">SHIBORI & RESIST</span>
+                    </div>
+                </a>
+
+                <!-- Card 4: Kids' Tie-Dye - CORES AJUSTADAS -->
+                <a href="#" class="group relative block rounded-xl overflow-hidden shadow-lg transform hover:scale-[1.02] transition duration-300" onclick="showToast('Coleção: Kids\' Tie-Dye', 'bg-yellow-500')">
+                    <img src="https://placehold.co/600x400/FFDD00/000000?text=KIDS'+TIE-DYE" alt="Roupas Infantis Tie-Dye Kids" class="w-full h-full object-cover group-hover:opacity-80 transition duration-300">
+                    <div class="absolute inset-0 bg-black bg-opacity-30 flex items-center justify-center">
+                        <span class="text-2xl md:text-3xl font-extrabold text-white tracking-wider border-b-4 border-white pb-1">KIDS' TIE-DYE</span>
+                    </div>
+                </a>
+            </div>
+        </section>
+
+        <!-- UGC Section (Conteúdo Gerado pelo Usuário) - O Motor Viral -->
+        <section class="p-6 md:p-10">
+            <!-- H2 OTIMIZADO -->
+            <h2 class="text-3xl font-bold text-gray-800 mb-6 border-b-4 border-green-400 inline-block pb-1">📸 Compartilhe seu Vibe: Nossos Clientes Nego de Ouro</h2>
+            <p class="text-gray-600 mb-6">Veja quem está viralizando com nossas T-Shirts, Hoodies e Moletom Tie-Dye e inspire-se!</p>
+
+            <div class="grid grid-cols-3 md:grid-cols-6 gap-2 md:gap-4">
+                <!-- Mockup de Feed do Instagram/TikTok - ALT tags adicionadas -->
+                <img src="https://placehold.co/200x200/FF0077/FFFFFF?text=@Usuaria1" class="rounded-lg shadow-md hover:shadow-xl transition duration-300 cursor-pointer" alt="Cliente com T-Shirt Tie-Dye Fúcsia">
+                <img src="https://placehold.co/200x200/B400FF/FFFFFF?text=@CriadorX" class="rounded-lg shadow-md hover:shadow-xl transition duration-300 cursor-pointer" alt="Moletom Tie-Dye Roxo e Violeta">
+                <img src="https://placehold.co/200x200/FFDD00/000000?text=@ViralizeAgora" class="rounded-lg shadow-md hover:shadow-xl transition duration-300 cursor-pointer" alt="Regata Tie-Dye Amarela na praia">
+                <img src="https://placehold.co/200x200/00FF99/000000?text=@Coloridos" class="hidden sm:block rounded-lg shadow-md hover:shadow-xl transition duration-300 cursor-pointer" alt="Foto de Close-up de padrão Tie-Dye verde neon">
+                <img src="https://placehold.co/200x200/00BFFF/FFFFFF?text=@StyleGuru" class="hidden lg:block rounded-lg shadow-md hover:shadow-xl transition duration-300 cursor-pointer" alt="Look com Hoodie Tie-Dye Azul Céu">
+                <img src="https://placehold.co/200x200/FF0077/FFFFFF?text=@ModaDivertida" class="hidden lg:block rounded-lg shadow-md hover:shadow-xl transition duration-300 cursor-pointer" alt="Acessórios Tie-Dye rosa e vermelho">
+            </div>
+
+            <div class="text-center mt-8">
+                <button class="px-8 py-3 bg-green-500 text-white font-bold rounded-full shadow-lg hover:bg-green-600 transition duration-150 transform hover:scale-105" onclick="showToast('Conectando ao Instagram/TikTok...', 'bg-green-500')">
+                    Marque #NegoDeOuro e Apareça Aqui!
+                </button>
+            </div>
+        </section>
+
+        <!-- Footer -->
+        <footer class="p-6 md:p-10 bg-gray-900 text-white rounded-b-xl">
+            <div class="flex flex-col md:flex-row justify-between items-center space-y-4 md:space-y-0">
+                <!-- Rodapé Atualizado -->
+                <p>&copy; 2025 Nego de Ouro. Completando você. Todos os direitos reservados.</p>
+                <div class="flex space-x-6 text-sm">
+                    <a href="#" class="hover:text-yellow-400 transition duration-150" onclick="showToast('Sobre Nós - Nego de Ouro', 'bg-gray-700')">Sobre Nego de Ouro</a>
+                    <a href="#" class="hover:text-yellow-400 transition duration-150" onclick="showToast('Fale Conosco', 'bg-gray-700')">Contato</a>
+                    <a href="#" class="hover:text-yellow-400 transition duration-150" onclick="showToast('Política de Envio e Devoluções', 'bg-gray-700')">Envio e Devoluções</a>
+                </div>
+            </div>
+        </footer>
+
+    </div>
+
+    <!-- Toast Notification (Mensagens e Erros) -->
+    <div id="toast-notification" class="fixed bottom-5 right-5 p-4 rounded-lg shadow-xl text-white transition-opacity duration-300 opacity-0 pointer-events-none z-50">
+        <span id="toast-message"></span>
+    </div>
+
+</body>
+</html>
